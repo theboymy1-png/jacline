@@ -1,0 +1,20 @@
+{
+  "name": "JAKLIN",
+  "version": "1.0.0",
+  "description": "WhatsApp bot rebuilt from scratch (no Docker).",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "author": "theboymy1-png",
+  "license": "MIT",
+  "dependencies": {
+    "qrcode": "^1.5.1",
+    "qrcode-terminal": "^0.12.0",
+    "whatsapp-web.js": "^1.19.0"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"
+  }
+}
