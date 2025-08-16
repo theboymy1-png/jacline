@@ -1,6 +1,8 @@
 // index.js - JAKLIN WhatsApp bot (no Docker)
-// Requirements: Node 18+, npm install
-// Usage: KEEP_ALIVE=true SESSION_PATH=./session PORT=3000 node index.js
+// Supports connecting to a remote Puppeteer websocket (BROWSERLESS_WS) to avoid needing local Chromium.
+// Usage (Railway):
+//   Set BROWSERLESS_WS=wss://chrome.browserless.io?token=... and KEEP_ALIVE=true and SESSION_PATH=/data/session
+// Local fallback: set PUPPETEER_EXECUTABLE_PATH to a system Chromium if available.
 
 const fs = require('fs');
 const path = require('path');
@@ -13,6 +15,7 @@ const logger = require('./utils/logger');
 const BOT_NAME = process.env.BOT_NAME || 'JAKLIN';
 const sessionPath = process.env.SESSION_PATH || './session';
 const puppeteerExecutable = process.env.PUPPETEER_EXECUTABLE_PATH || undefined;
+const browserWSEndpoint = process.env.BROWSERLESS_WS || process.env.BROWSERLESS_URL || null;
 
 const puppeteerOptions = {
   headless: true,
@@ -22,7 +25,21 @@ const puppeteerOptions = {
     '--disable-dev-shm-usage',
   ],
 };
-if (puppeteerExecutable) puppeteerOptions.executablePath = puppeteerExecutable;
+
+// If a remote browser WS endpoint is provided, use it (no local Chromium required)
+if (browserWSEndpoint) {
+  logger.info('Using remote browser WebSocket endpoint from BROWSERLESS_WS');
+  // Puppeteer option recognized by whatsapp-web.js / puppeteer: browserWSEndpoint connects instead of launching
+  puppeteerOptions.browserWSEndpoint = browserWSEndpoint;
+} else {
+  // If platform provided an executable path for Chrome/Chromium, use it (still may fail if system libs missing)
+  if (puppeteerExecutable) {
+    logger.info('Using provided PUPPETEER_EXECUTABLE_PATH for Chromium:', puppeteerExecutable);
+    puppeteerOptions.executablePath = puppeteerExecutable;
+  } else {
+    logger.info('No remote browser configured (BROWSERLESS_WS). Will try local Chromium (may fail on Railway).');
+  }
+}
 
 const client = new Client({
   authStrategy: new LocalAuth({ dataPath: sessionPath }),
@@ -96,6 +113,7 @@ client.on('message_create', async (msg) => {
         `Node: ${process.version}`,
         `Session path: ${sessionPath}`,
         `KEEP_ALIVE: ${process.env.KEEP_ALIVE === 'true' ? 'true' : 'false'}`,
+        `Remote browser (BROWSERLESS_WS): ${browserWSEndpoint ? 'yes' : 'no'}`,
       ].join('\n');
       await msg.reply(info);
     } else {
